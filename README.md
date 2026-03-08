@@ -146,6 +146,12 @@ The abstract interface `AddressBookRepository` (`app/ports.py`) declares two
 operations: `load() → AddressBook` and `save(book)`.  Concrete adapters live
 in `infrastructure/` and implement this interface.
 
+Data is stored in the `env/` directory under the current working directory.
+In a production application this would typically be something like
+`~/.assistant_bot/`, but since this is an educational project it is better
+to keep data local to avoid conflicts with other homework submissions.
+The directory can be overridden with `--data-dir`.
+
 The current adapter — `NaiveAddressBookRepository` — uses `pickle` to
 serialize the entire `AddressBook` object graph to a single file.  It is
 deliberately called "naive" because of the following trade-offs:
