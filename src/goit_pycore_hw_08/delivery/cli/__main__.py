@@ -3,7 +3,7 @@
 import argparse
 from pathlib import Path
 
-from ...infrastructure.naive_repository import NaiveAddressBookRepository
+from ...infrastructure.file_repository import FileAddressBookRepository
 from .bot import IO, make_theme, run
 from .commands import default_commands
 
@@ -24,17 +24,17 @@ def main() -> None:
     )
     args = parser.parse_args()
 
-    repo = NaiveAddressBookRepository(args.data_dir)
-    book = repo.load()
+    with FileAddressBookRepository(args.data_dir) as repo:
+        book = repo.load()
 
-    run(
-        identity="SapiBot",
-        book=book,
-        io=IO(input_fn=input, output_fn=print, theme=make_theme(not args.no_color)),
-        commands=default_commands(),
-    )
+        run(
+            identity="SapiBot",
+            book=book,
+            io=IO(input_fn=input, output_fn=print, theme=make_theme(not args.no_color)),
+            commands=default_commands(),
+        )
 
-    repo.save(book)
+        repo.save(book)
 
 
 if __name__ == "__main__":
