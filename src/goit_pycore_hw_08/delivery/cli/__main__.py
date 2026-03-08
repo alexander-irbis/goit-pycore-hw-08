@@ -1,8 +1,9 @@
 """Entry point: ``python -m goit_pycore_hw_08.delivery.cli``."""
 
 import argparse
+from pathlib import Path
 
-from ...domain.address_book import AddressBook
+from ...infrastructure.pickle_repository import PickleAddressBookRepository
 from .bot import IO, make_theme, run
 from .commands import default_commands
 
@@ -15,14 +16,25 @@ def main() -> None:
     parser.add_argument(
         "--no-color", action="store_true", help="Disable ANSI colors in output."
     )
+    parser.add_argument(
+        "--data-dir",
+        type=Path,
+        default=Path("env"),
+        help="Directory for persistent data (default: ./env).",
+    )
     args = parser.parse_args()
+
+    repo = PickleAddressBookRepository(args.data_dir)
+    book = repo.load()
 
     run(
         identity="SapiBot",
-        book=AddressBook(),
+        book=book,
         io=IO(input_fn=input, output_fn=print, theme=make_theme(not args.no_color)),
         commands=default_commands(),
     )
+
+    repo.save(book)
 
 
 if __name__ == "__main__":
