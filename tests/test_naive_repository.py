@@ -4,19 +4,19 @@ from pathlib import Path
 from goit_pycore_hw_08.domain.address_book import AddressBook
 from goit_pycore_hw_08.domain.fields import Phone
 from goit_pycore_hw_08.domain.record import Record
-from goit_pycore_hw_08.infrastructure.pickle_repository import (
-    PickleAddressBookRepository,
+from goit_pycore_hw_08.infrastructure.naive_repository import (
+    NaiveAddressBookRepository,
 )
 
 
-class TestPickleAddressBookRepository:
+class TestNaiveAddressBookRepository:
     def test_load_returns_empty_when_no_file(self, tmp_path: Path):
-        repo = PickleAddressBookRepository(tmp_path)
+        repo = NaiveAddressBookRepository(tmp_path)
         book = repo.load()
         assert len(book) == 0
 
     def test_round_trip(self, tmp_path: Path):
-        repo = PickleAddressBookRepository(tmp_path)
+        repo = NaiveAddressBookRepository(tmp_path)
 
         book = AddressBook()
         r = Record("Alice")
@@ -38,12 +38,12 @@ class TestPickleAddressBookRepository:
 
     def test_creates_directory_on_save(self, tmp_path: Path):
         nested = tmp_path / "sub" / "dir"
-        repo = PickleAddressBookRepository(nested)
+        repo = NaiveAddressBookRepository(nested)
         repo.save(AddressBook())
         assert nested.is_dir()
 
     def test_overwrite_on_second_save(self, tmp_path: Path):
-        repo = PickleAddressBookRepository(tmp_path)
+        repo = NaiveAddressBookRepository(tmp_path)
 
         book = AddressBook()
         book.add_record(Record("Alice"))
@@ -56,7 +56,7 @@ class TestPickleAddressBookRepository:
         assert len(loaded) == 2
 
     def test_multiple_records(self, tmp_path: Path):
-        repo = PickleAddressBookRepository(tmp_path)
+        repo = NaiveAddressBookRepository(tmp_path)
 
         book = AddressBook()
         for name in ("Alice", "Bob", "Charlie"):

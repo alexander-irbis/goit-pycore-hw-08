@@ -3,7 +3,7 @@
 import argparse
 from pathlib import Path
 
-from ...infrastructure.pickle_repository import PickleAddressBookRepository
+from ...infrastructure.naive_repository import NaiveAddressBookRepository
 from .bot import IO, make_theme, run
 from .commands import default_commands
 
@@ -24,7 +24,7 @@ def main() -> None:
     )
     args = parser.parse_args()
 
-    repo = PickleAddressBookRepository(args.data_dir)
+    repo = NaiveAddressBookRepository(args.data_dir)
     book = repo.load()
 
     run(

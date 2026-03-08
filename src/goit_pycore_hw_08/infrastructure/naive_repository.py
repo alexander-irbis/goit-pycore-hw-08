@@ -8,11 +8,15 @@ _DEFAULT_DIR = Path("env")
 _FILENAME = "address_book.pkl"
 
 
-class PickleAddressBookRepository(AddressBookRepository):
-    """Pickle-based adapter for ``AddressBookRepository``.
+class NaiveAddressBookRepository(AddressBookRepository):
+    """Naive pickle-based adapter for ``AddressBookRepository``.
 
     Stores the entire ``AddressBook`` as a single pickle file inside
     *data_dir*.  The directory is created lazily on the first ``save()``.
+
+    Called "naive" because it serializes the domain object graph directly,
+    which couples the on-disk format to the in-memory class layout.
+    See README for the full list of trade-offs.
     """
 
     def __init__(self, data_dir: Path = _DEFAULT_DIR) -> None:

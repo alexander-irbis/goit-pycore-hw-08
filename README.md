@@ -46,9 +46,13 @@ src/goit_pycore_hw_08/
         address_book.py      # AddressBook — aggregate, dict keyed by normalized name
 
     app/                     # use cases / application services
+        ports.py             # AddressBookRepository — abstract persistence port
         tokens.py            # Token, Span — semantic output contract
         services.py          # use cases yield Iterator[Token]
         errors.py            # BotUsageError, BotExecutionError
+
+    infrastructure/          # concrete adapters for external systems
+        naive_repository.py  # NaiveAddressBookRepository — pickle-based (see below)
 
     delivery/                # external interface adapters
         cli/                 # terminal REPL — input parsing, themed output
@@ -64,6 +68,8 @@ The project follows a layered architecture with strict dependency direction:
 
 ```
 delivery/ ──→ app/ ──→ domain/
+                ↑
+infrastructure/ ┘
 ```
 
 Dependencies flow inward: outer layers depend on inner layers, never the
@@ -132,3 +138,33 @@ validation — duplicate checks and name normalization.
 With composition, `AddressBook` exposes only the operations that make domain
 sense (`add_record`, `find`, `delete`, iteration) and the internal `dict`
 remains inaccessible.  The aggregate controls its boundary.
+
+### Persistence
+
+Persistence is decoupled from the domain via the **repository port** pattern.
+The abstract interface `AddressBookRepository` (`app/ports.py`) declares two
+operations: `load() → AddressBook` and `save(book)`.  Concrete adapters live
+in `infrastructure/` and implement this interface.
+
+The current adapter — `NaiveAddressBookRepository` — uses `pickle` to
+serialize the entire `AddressBook` object graph to a single file.  It is
+deliberately called "naive" because of the following trade-offs:
+
+1. **No migration path.**  Any change to the domain model's class layout
+   (renamed attribute, added field, moved module) breaks deserialization of
+   existing data files.  There is no schema versioning or migration mechanism.
+
+2. **No partial-write protection.**  If the process crashes mid-save, the
+   data file may be left truncated or corrupt — data loss with no recovery.
+
+3. **Domain leaks into infrastructure.**  The on-disk format is a byte-level
+   mirror of in-memory Python objects.  Internal implementation details of
+   the domain model (private attributes, class hierarchy) become part of the
+   storage contract.  A change in one forces a change in the other — tight
+   coupling that the layered architecture is designed to avoid.
+
+4. **No independent optimization of storage vs. memory.**  In-memory
+   structures benefit from denormalization, indexes, and fast-lookup maps.
+   On-disk format should optimize for size and stability.  When `pickle`
+   serializes the object graph as-is, both concerns are fused and neither
+   can be optimized independently.
