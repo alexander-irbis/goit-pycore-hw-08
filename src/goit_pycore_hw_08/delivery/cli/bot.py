@@ -258,6 +258,7 @@ def run(
     book: AddressBook,
     io: IO,
     commands: dict[str, CommandHandler],
+    on_change: Callable[[], None] | None = None,
 ) -> None:
     """Run the assistant bot REPL."""
     theme = io.theme
@@ -332,12 +333,19 @@ def run(
                 io.output_fn(render_token(token, theme))
         except BotUsageError as e:
             io.output_fn(f"{theme.error}Invalid usage:{theme.reset} {e}")
+            continue
         except BotExecutionError as e:
             io.output_fn(f"{theme.error}Error:{theme.reset} {e}")
+            continue
         except BotError as e:
             io.output_fn(f"{theme.error}Error:{theme.reset} {e}")
+            continue
         except Exception as e:
             io.output_fn(
                 f"{theme.error}Internal error:{theme.reset} {e}. "
                 "Please contact the developer."
             )
+            continue
+
+        if on_change is not None:
+            on_change()

@@ -153,6 +153,13 @@ In a production application this would typically be something like
 to keep data local to avoid conflicts with other homework submissions.
 The directory can be overridden with `--data-dir`.
 
+The address book is saved after every successful command, not on exit.
+If the process crashes, is killed by the OS, or the user closes the terminal,
+a save-on-exit strategy would lose all changes made during the session.
+Save-on-change narrows the data loss window to at most the current
+operation.  For an address book the overhead is negligible — the data is
+small and gzip compression is fast.
+
 The default adapter — `FileAddressBookRepository` — serializes the address
 book to a gzip-compressed versioned JSON file (`address_book.json.gz`).  It
 addresses all four problems listed below by using an explicit DTO-based

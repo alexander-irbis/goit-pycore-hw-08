@@ -32,9 +32,8 @@ def main() -> None:
             book=book,
             io=IO(input_fn=input, output_fn=print, theme=make_theme(not args.no_color)),
             commands=default_commands(),
+            on_change=lambda: repo.save(book),
         )
-
-        repo.save(book)
 
 
 if __name__ == "__main__":
