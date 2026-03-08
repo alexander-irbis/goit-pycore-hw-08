@@ -1,3 +1,4 @@
+import gzip
 import json
 from datetime import date
 from pathlib import Path
@@ -81,7 +82,8 @@ class TestFileAddressBookRepository:
                 book.add_record(Record(name))
             repo.save(book)
 
-        data = json.loads((tmp_path / "address_book.json").read_text())
+        with gzip.open(tmp_path / "address_book.json.gz", "rt") as f:
+            data = json.load(f)
         names = [r["name"] for r in data["records"]]
         assert names == ["Alice", "Bob", "Charlie"]
 
@@ -89,35 +91,34 @@ class TestFileAddressBookRepository:
         with FileAddressBookRepository(tmp_path) as repo:
             repo.save(AddressBook())
 
-        data = json.loads((tmp_path / "address_book.json").read_text())
+        with gzip.open(tmp_path / "address_book.json.gz", "rt") as f:
+            data = json.load(f)
         assert data["version"] == 1
 
 
 class TestRecovery:
     def test_both_files_exist_discards_new(self, tmp_path: Path):
-        current = tmp_path / "address_book.json"
-        new = tmp_path / "address_book.json.new"
+        current = tmp_path / "address_book.json.gz"
+        new = tmp_path / "address_book.json.gz.new"
 
         # Write valid data to current
-        current.write_text(
-            json.dumps(
+        with gzip.open(current, "wt", encoding="utf-8") as f:
+            json.dump(
                 {
                     "version": 1,
                     "records": [{"name": "Alice", "phones": [], "birthday": None}],
-                }
-            ),
-            encoding="utf-8",
-        )
+                },
+                f,
+            )
         # Write something else to .new (simulating interrupted save)
-        new.write_text(
-            json.dumps(
+        with gzip.open(new, "wt", encoding="utf-8") as f:
+            json.dump(
                 {
                     "version": 1,
                     "records": [{"name": "Bob", "phones": [], "birthday": None}],
-                }
-            ),
-            encoding="utf-8",
-        )
+                },
+                f,
+            )
 
         with FileAddressBookRepository(tmp_path) as repo:
             loaded = repo.load()
@@ -128,18 +129,17 @@ class TestRecovery:
         assert not new.exists()
 
     def test_only_new_exists_promotes(self, tmp_path: Path):
-        current = tmp_path / "address_book.json"
-        new = tmp_path / "address_book.json.new"
+        current = tmp_path / "address_book.json.gz"
+        new = tmp_path / "address_book.json.gz.new"
 
-        new.write_text(
-            json.dumps(
+        with gzip.open(new, "wt", encoding="utf-8") as f:
+            json.dump(
                 {
                     "version": 1,
                     "records": [{"name": "Alice", "phones": [], "birthday": None}],
-                }
-            ),
-            encoding="utf-8",
-        )
+                },
+                f,
+            )
 
         with FileAddressBookRepository(tmp_path) as repo:
             loaded = repo.load()
@@ -150,7 +150,7 @@ class TestRecovery:
         assert not new.exists()
 
     def test_zero_size_sentinel_returns_empty(self, tmp_path: Path):
-        current = tmp_path / "address_book.json"
+        current = tmp_path / "address_book.json.gz"
         current.touch()
 
         with FileAddressBookRepository(tmp_path) as repo:

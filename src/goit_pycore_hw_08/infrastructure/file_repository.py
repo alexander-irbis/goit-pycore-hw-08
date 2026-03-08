@@ -8,8 +8,8 @@ File protocol
 
 Files (inside *data_dir*):
 
-- ``address_book.json``      — current (committed) data file.
-- ``address_book.json.new``  — in-flight file being written.
+- ``address_book.json.gz``      — current (committed) data file.
+- ``address_book.json.gz.new``  — in-flight file being written.
 - ``address_book.lock``      — advisory lock.
 
 Save:
@@ -33,6 +33,7 @@ no              no            first run — return empty AddressBook
 """
 
 import fcntl
+import gzip
 import json
 from pathlib import Path
 
@@ -41,7 +42,7 @@ from ..domain.address_book import AddressBook
 from ..domain.record import Record
 
 _DEFAULT_DIR = Path("env")
-_FILENAME = "address_book.json"
+_FILENAME = "address_book.json.gz"
 _NEW_SUFFIX = ".new"
 _LOCK_FILENAME = "address_book.lock"
 
@@ -81,11 +82,11 @@ class FileAddressBookRepository(AddressBookRepository):
         if not self._current.exists():
             return AddressBook()
 
-        raw = self._current.read_text(encoding="utf-8")
-        if not raw:
+        if self._current.stat().st_size == 0:
             return AddressBook()
 
-        data = json.loads(raw)
+        with gzip.open(self._current, "rt", encoding="utf-8") as f:
+            data = json.load(f)
         return _deserialize(data)
 
     def save(self, book: AddressBook) -> None:
@@ -93,8 +94,8 @@ class FileAddressBookRepository(AddressBookRepository):
         if not self._current.exists():
             self._current.touch()
 
-        payload = json.dumps(_serialize(book), ensure_ascii=False, indent=2)
-        self._new.write_text(payload, encoding="utf-8")
+        with gzip.open(self._new, "wt", encoding="utf-8") as f:
+            json.dump(_serialize(book), f, ensure_ascii=False)
         self._current.unlink()
         self._new.rename(self._current)
 

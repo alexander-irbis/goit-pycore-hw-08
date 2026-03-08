@@ -52,7 +52,7 @@ src/goit_pycore_hw_08/
         errors.py            # BotUsageError, BotExecutionError
 
     infrastructure/          # concrete adapters for external systems
-        file_repository.py   # FileAddressBookRepository — crash-safe JSON (default)
+        file_repository.py   # FileAddressBookRepository — crash-safe gzip+JSON (default)
         naive_repository.py  # NaiveAddressBookRepository — pickle-based (see below)
 
     delivery/                # external interface adapters
@@ -154,10 +154,11 @@ to keep data local to avoid conflicts with other homework submissions.
 The directory can be overridden with `--data-dir`.
 
 The default adapter — `FileAddressBookRepository` — serializes the address
-book to a versioned JSON file (`address_book.json`).  It addresses all four
-problems listed below by using an explicit DTO-based format, a crash-safe
-write protocol (write-new → delete-old → rename), and an advisory file lock
-against concurrent instances.
+book to a gzip-compressed versioned JSON file (`address_book.json.gz`).  It
+addresses all four problems listed below by using an explicit DTO-based
+format, gzip compression (`gzip` from the standard library — fast and
+lightweight), a crash-safe write protocol (write-new → delete-old → rename),
+and an advisory file lock against concurrent instances.
 
 The project also ships `NaiveAddressBookRepository` — a minimal pickle-based
 adapter retained as a pedagogical counterexample.  It serializes the entire
